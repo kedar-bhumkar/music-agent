@@ -1,0 +1,16 @@
+X:1
+T:demo tune (original, public domain)
+M:4/4
+L:1/8
+Q:1/4=96
+K:Am
+V: Vocal clef=treble name="Vocal Melody" snm="Vocal"
+V: Ins clef=treble name="Ins Melody" snm="Inst."
+V: Vocal
+% verse
+A2c2e2d2|c2B2A4|G2A2B2c2|B4z4|
+% chorus
+e2e2d2c2|d2c2B2A2|G2B2A2G2|A8|
+V: Ins
+A,4E,4|A,4E,4|G,4D4|G,4D4|
+C4G,4|F,4C4|E,4B,4|A,8|

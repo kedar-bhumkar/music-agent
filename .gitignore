@@ -1,0 +1,40 @@
+# Machine-specific settings and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Generated audio, downloads and run folders (large, often copyrighted)
+out/
+downloads/
+daily_runs/
+daily/
+*.mp3
+*.flac
+*.wav
+*.opus
+*.m4a
+*.webm
+
+# Your own songs: lyrics, transcribed scores and style files stay local
+lyrics_inbox/*
+!lyrics_inbox/README.md
+!lyrics_inbox/example.txt.sample
+yue2/*.abc
+yue2/*.txt
+yue2/*.json
+
+# Model weights never belong in git
+*.safetensors
+*.ckpt
+*.pt
+*.bin
+
+# Python / editor noise
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.claude/settings.local.json
