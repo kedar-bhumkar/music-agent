@@ -21,8 +21,159 @@ rendering, and measures every render afterwards instead of guessing how it sound
 
 ---
 
+## Quick start: just talk to Claude
+
+Once [installed](#installation), you don't need any of the Python commands
+further down. Open Claude Code in the repo folder and ask in plain words:
+
+```bash
+cd music-agent
+claude
+```
+
+Claude picks up the `yue2-music` skill from what you ask. You can also call it
+by name: `/yue2-music <your request>`. Start ComfyUI first (see
+[step 0](#0-start-comfyui)), or ask Claude to start it for you.
+
+### Example 1: cover a song in a new genre
+
+**You:**
+
+```
+Cover this in rock: https://www.youtube.com/watch?v=<VIDEO_ID>
+```
+
+**Claude shows the option menu and waits.** It downloads and renders nothing
+until you answer:
+
+```
+GENRE / STYLE
+   1. ambient             9. flamenco           17. orchestral
+   2. bolly_2000s        10. folk               18. prog
+   3. bolly_70s          11. funk               19. reggae
+   4. bolly_90s          12. ghazal             20. rock
+   5. classical          13. gospel             21. sufi
+   6. disco              14. jazz               22. sufi_rock
+   7. drill              15. lofi               23. synthwave
+   8. edm                16. metal              24. trance
+
+INSTRUMENT PALETTE
+   1. acoustic_min        6. indian_acoustic    11. piano_led
+   2. bolly_retro         7. indian_full        12. qawwali
+   3. electronic          8. jazz_combo         13. retro_synth
+   4. folk_acoustic       9. metal              14. rock_band
+   5. fusion             10. orchestral         15. strings_only
+
+VOCAL
+   1. crowd               5. female_solo         9. male_nasal
+   2. duet_harmony        6. female_sweet       10. male_solo
+   3. duet_trading        7. instrumental       11. qawwali_chorus
+   4. female_chorus       8. male_deep          12. vocalise
+
+GROOVE
+   1. backbeat            5. half_time           9. sixteenths
+   2. dadra               6. keherwa            10. sparse
+   3. double_kick         7. no_drums
+   4. four_floor          8. shuffle
+
+BPM
+    1. keep       keep the source tempo
+    2. slow       60-75
+    3. ballad     76-92
+    4. mid        93-110
+    5. brisk      111-128
+    6. dance      129-140
+    7. fast       141-165
+   or any exact number, e.g. 112
+
+LYRICS
+    1. mine        you paste the words
+    2. original    I write them, fitted to the melody
+    3. none        instrumental
+
+Leave any line blank and it is chosen at random, coherently with your other picks.
+```
+
+**You answer with only what you care about.** Use numbers or names, in any order:
+
+```
+genre 20, instruments 14, vocal 10, bpm keep, lyrics mine
+```
+
+Then paste the lyrics when Claude asks. Write them in sung order, with every
+repeat written out:
+
+```
+[Verse]
+first line as it is sung
+second line as it is sung
+
+[Chorus]
+chorus line
+chorus line
+```
+
+**Claude takes it from there.** It says which values were yours and which
+were rolled (here, groove was blank, so it picks something like `backbeat`).
+Then it downloads, transcribes and checks the score, and shows you the
+predicted risks **before** using the GPU. For example:
+
+```
+Predicted risks: 1 MED
+  - lyric/onset ratio 0.81 (safe band 0.45-0.75): too many words for the notes.
+    Lever: drop a repeated chorus line, or thin the score.
+Go ahead, or revise first?
+```
+
+After the render (about 7-15 minutes for a full song), you get the file path
+and a short table of **measured** numbers. Claude doesn't give an opinion on
+how it sounds:
+
+```
+out/mysong_rock.flac
+| tempo | 103.4 BPM (asked 104) | key | A minor, r=0.71 |
+| peak  | -1.0 dBTP, 0 clipped  | length | 251 s of 258 s, decay 9.2 s (a fade, not a cut) |
+```
+
+*(The numbers above are illustrative.)* Then it suggests the next lever: a new
+seed, a different BPM, fewer lyric lines, or a higher `cfg`.
+
+### Example 2: the shortest possible requests
+
+| You type | What Claude does |
+|---|---|
+| `Instrumental lofi version of <url>` | Menu first, with genre = lofi and lyrics = none already filled in. You answer the rest or leave it blank. |
+| `Cover <url>, surprise me` | Skips the menu and rolls every option, then tells you what it rolled. |
+| `Just roll everything from now on` | A standing instruction: no more menus this session. |
+| `Write a new synthwave song about night drives, female vocal` | A fresh song with no source audio. Claude writes the style, and the lyrics if you want, then renders. |
+| `Same as last one but jazz` | Re-renders the existing score with a new style, with no new download or transcription. |
+| `Make it slower, 84 BPM` | Retimes the score and updates the style so the two agree. |
+| `Re-roll with a different seed` | Same spec, new seed. |
+| `Keep the original singer, just change the music` | **Refuses**, explains why YuE2 can't do it, and points to the stem-split + voice-conversion route. |
+| `Run today's daily batch` | Follows the [daily routine](#the-unattended-daily-routine) for songs in `lyrics_inbox/`. |
+
+### What each menu option means
+
+| Menu | Picks | Notes |
+|---|---|---|
+| **Genre / style** | 24 genres, from `ambient` to `trance` | Sets the genre words and the mood in the style string |
+| **Instrument palette** | 15 named sets, such as `rock_band`, `indian_acoustic`, `jazz_combo` | Each palette names 3-5 instruments. More than that dilutes the style. |
+| **Vocal** | solo, duet, chorus, `instrumental` or `vocalise` | `instrumental` adds `no vocals, no singing` to the style. `vocalise` sings the melody without words. |
+| **Groove** | `backbeat`, `four_floor`, `half_time`, `keherwa`, `dadra`, `shuffle`, ... | Drum feel. These are the groove words that actually steer YuE2. |
+| **BPM** | `keep`, a range name, or an exact number | `keep` is safest. Changing the tempo by more than about 1.4× tends to mangle the melody, and the predictor warns you about it. |
+| **Lyrics** | `mine`, `original`, `none` | `mine`: you paste them. `original`: Claude writes new words fitted to the melody. `none`: an instrumental. |
+
+Want to hear the options before choosing? `presets/` holds the style string
+behind each option, for making audition clips.
+
+The Python commands in the rest of this README are what Claude runs for you.
+You need them only to run the pipeline by hand or to script it.
+
+---
+
 ## Contents
 
+0. [Quick start: just talk to Claude](#quick-start-just-talk-to-claude)
 1. [How it works](#how-it-works)
 2. [Prerequisites](#prerequisites)
 3. [Installation](#installation)
