@@ -21,7 +21,10 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "yue2"))
 import abc_check
 
-OUT = pathlib.Path(__file__).resolve().parent.parent / "out"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import config  # noqa: E402
+
+OUT = pathlib.Path(config.OUT_DIR)
 
 # Keys whose sharp-side spelling has drifted in practice. Four renders from a
 # K:A#m score all missed it; C/A/F minor scores landed. See SKILL.md.
@@ -238,7 +241,7 @@ def main():
         print(f"        lever: {lever}")
 
     if a.name:
-        OUT.mkdir(exist_ok=True)
+        OUT.mkdir(parents=True, exist_ok=True)
         p = OUT / f"{a.name}.predict.json"
         p.write_text(json.dumps(
             {"facts": facts,

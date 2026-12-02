@@ -64,7 +64,7 @@ flowchart TD
     A[YouTube URL / audio file / prompt] --> B{Interview: show option menu}
     B --> C[yt_get.py: download mp3]
     C --> D[yue2_pipe.py transcribe: SheetSage2 to ABC]
-    B -->|fresh song| G
+    B -->|fresh song| H
     D --> E[abc_check.py: validate bars, BPM, length]
     E --> F[presets.py compose: style string]
     F --> G[predict.py: risk check before GPU time]
@@ -89,7 +89,7 @@ submitted, every node class and input name in it is checked against
 | Item | Requirement |
 |---|---|
 | GPU | NVIDIA, CUDA-capable. **16 GB VRAM** (RTX 4060 Ti) is tested with the int8 checkpoint. Upstream docs ask for **24 GB** for full-length renders. |
-| Disk | ~10 GB for ComfyUI and the models, plus space for renders (a full song is about 30-60 MB as FLAC) |
+| Disk | Room for ComfyUI, the two model files, and renders. Measured FLAC renders here ran from under 1 MB (short preset demos) to about 73 MB (a full-length song). |
 | OS | **Windows 10/11** is what this was built and tested on. The scripts are plain Python and should port to Linux with path changes, but that has not been tested. |
 
 ### Software
@@ -103,12 +103,18 @@ submitted, every node class and input name in it is checked against
 | **yt-dlp** | Downloads audio from YouTube | Only for the URL route. Keep it up to date (`yt-dlp -U`). |
 | **ffmpeg** | Audio conversion, true-peak normalization | On PATH, or set `FFMPEG_DIR` |
 | **Node.js** (optional) | JS runtime for yt-dlp's YouTube extraction | Without a JS runtime, yt-dlp may silently drop formats. Set `NODE_EXE`. |
-| **earshot** (optional, recommended) | Measures each render (tempo, key, loudness, clipping) | Install in its **own venv** with the `[mcp]` extra only. **Do not** install the `[llm]` extra: it uploads audio to Gemini. |
+| **[earshot](https://github.com/Leonxlnx/earshot)** (optional, recommended) | Measures each render (tempo, key, loudness, clipping) | Install in its **own venv** with the `[mcp]` extra only. **Do not** install the `[llm]` extra: it uploads audio to Gemini. |
 | **Claude Code** (optional) | Runs the skill: interview, routing, reporting | The scripts also work by hand without it. |
 
-Get the model files from the sources the ComfyUI YuE2 integration documents.
-The file names above are the ones the scripts expect by default. If yours
-differ, set `YUE2_CKPT` and `YUE2_AUDIO_ENCODER`.
+Both model files are linked from ComfyUI's own YuE2 blueprints
+(`ComfyUI/blueprints/Music Cover (YuE2).json`):
+
+- [`checkpoints/yue2_3b_int8_convrot.safetensors`](https://huggingface.co/Comfy-Org/YuE2/resolve/main/checkpoints/yue2_3b_int8_convrot.safetensors)
+- [`audio_encoders/sheetsage2_bf16.safetensors`](https://huggingface.co/Comfy-Org/YuE2/resolve/main/audio_encoders/sheetsage2_bf16.safetensors)
+
+Put them under `ComfyUI/models/` in the subfolder shown. The file names above
+are the ones the scripts expect by default. If yours differ, set `YUE2_CKPT`
+and `YUE2_AUDIO_ENCODER`.
 
 ---
 
@@ -128,8 +134,9 @@ copy .env.example .env        # Windows (use `cp` on Linux/macOS)
 #    <COMFY_ROOT>\ComfyUI\models\audio_encoders\sheetsage2_bf16.safetensors
 
 # 4. (optional) earshot for measurements, in its own venv
-#    python -m venv <EARSHOT_VENV>
-#    <EARSHOT_VENV>\Scripts\pip install "earshot[mcp]"   # NOT [llm]
+#    git clone https://github.com/Leonxlnx/earshot <EARSHOT_DIR>
+#    python -m venv <EARSHOT_DIR>\.venv
+#    <EARSHOT_DIR>\.venv\Scripts\pip install -e "<EARSHOT_DIR>[mcp]"   # NOT [llm]
 #    then set EARSHOT_PY in .env
 ```
 
@@ -529,8 +536,9 @@ Rules it never bends:
 - Output stays local.
 
 Inbox format and recipe table: `lyrics_inbox/README.md` and
-`pipeline/DAILY_RUNBOOK.md`. To schedule it, point Windows Task Scheduler, or
-a Claude Code scheduled task, at the runbook.
+`pipeline/DAILY_RUNBOOK.md`. Schedule it **locally**, for example with Windows
+Task Scheduler starting a Claude Code session in the repo that follows the
+runbook. A cloud-scheduled agent can't reach your local GPU or ComfyUI.
 
 ---
 
